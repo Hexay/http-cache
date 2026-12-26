@@ -1530,6 +1530,46 @@ mod interface_tests {
     }
 
     #[tokio::test]
+    async fn test_partial_response_is_not_cached() {
+        for mode in
+            [CacheMode::Default, CacheMode::ForceCache, CacheMode::IgnoreRules]
+        {
+            let cache_dir = tempfile::tempdir().unwrap();
+            let cache = HttpCache {
+                mode,
+                manager: CACacheManager::new(
+                    cache_dir.path().to_path_buf(),
+                    true,
+                ),
+                options: HttpCacheOptions::default(),
+            };
+            let (parts, _) = Request::builder()
+                .uri("https://example.com/file")
+                .header("range", "bytes=0-3")
+                .body(())
+                .unwrap()
+                .into_parts();
+            let analysis = cache.analyze_request(&parts, None).unwrap();
+            let response = Response::builder()
+                .status(StatusCode::PARTIAL_CONTENT)
+                .header("cache-control", "max-age=3600")
+                .header("content-range", "bytes 0-3/10")
+                .body(b"0123".to_vec())
+                .unwrap();
+            cache
+                .process_response(analysis.clone(), response, None)
+                .await
+                .unwrap();
+
+            let cached = cache
+                .lookup_cached_response(&analysis.cache_key)
+                .await
+                .unwrap();
+            assert!(cached.is_none());
+        }
+    }
+
+    #[tokio::test]
     async fn test_cache_analysis_fields() {
         let cache_dir = tempfile::tempdir().unwrap();
         let manager = CACacheManager::new(cache_dir.path().to_path_buf(), true);

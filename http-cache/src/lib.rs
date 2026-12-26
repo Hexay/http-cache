@@ -1911,10 +1911,11 @@ impl HttpCacheOptions {
         is_get_head: bool,
         policy: &CachePolicy,
     ) -> bool {
-        // HTTP status codes that are cacheable by default (RFC 7234)
+        // HTTP status codes that are cacheable by default (RFC 7234), except 206:
+        // the key does not contain the range, so it would be served as the whole body
         let is_cacheable_status = matches!(
             http_response.status,
-            200 | 203 | 204 | 206 | 300 | 301 | 404 | 405 | 410 | 414 | 501
+            200 | 203 | 204 | 300 | 301 | 404 | 405 | 410 | 414 | 501
         );
 
         if is_cacheable_status {
