@@ -792,7 +792,7 @@ impl From<&http::HeaderMap> for HttpHeaders {
             let values: Vec<String> = headers
                 .get_all(name)
                 .iter()
-                .filter_map(|v| v.to_str().ok())
+                .filter_map(|v| std::str::from_utf8(v.as_bytes()).ok())
                 .map(|s| s.to_string())
                 .collect();
 

@@ -128,6 +128,20 @@ fn update_headers_keeps_headers_with_unconvertible_values() -> Result<()> {
 }
 
 #[test]
+fn headers_keep_utf8_values() {
+    let mut headers = http::HeaderMap::new();
+    let value =
+        http::HeaderValue::from_bytes("filename=\"caf\u{e9}.txt\"".as_bytes());
+    headers.insert("content-disposition", value.unwrap());
+
+    let stored = HttpHeaders::from(&headers);
+    assert_eq!(
+        stored.get("content-disposition").map(String::as_str),
+        Some("filename=\"caf\u{e9}.txt\"")
+    );
+}
+
+#[test]
 fn version_http() -> Result<()> {
     assert_eq!(format!("{:?}", HttpVersion::Http09), "Http09");
     assert_eq!(format!("{}", HttpVersion::Http09), "HTTP/0.9");
